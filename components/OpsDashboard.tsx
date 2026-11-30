@@ -227,8 +227,12 @@ export function OpsDashboard() {
 
   /** Mutate from projectRef and coalesce JSON writes to the latest snapshot. */
   const commitLocal = useCallback(
-    (updater: (prev: ProjectDocument) => ProjectDocument) => {
-      if (viewOnly) return;
+    (
+      updater: (prev: ProjectDocument) => ProjectDocument,
+      opts?: { allowInViewOnly?: boolean },
+    ) => {
+      // VIEW_ONLY blocks task/item edits; sprints/quarter may opt in (local JSON).
+      if (viewOnly && !opts?.allowInViewOnly) return;
       const prev = projectRef.current;
       if (!prev) return;
       const next = updater(prev);
@@ -497,6 +501,14 @@ export function OpsDashboard() {
     commitLocal((project) => ({ ...project, ...patch, dirty: true }));
   }
 
+  /** Sprints / quarter: local JSON even in VIEW_ONLY (GitHub solo vía publicar). */
+  function onUpdateSprints(patch: Partial<ProjectDocument>) {
+    commitLocal(
+      (project) => ({ ...project, ...patch, dirty: true }),
+      { allowInViewOnly: true },
+    );
+  }
+
   async function pullById(id: string, force = false): Promise<boolean> {
     const res = await fetch(
       `/api/projects/${encodeURIComponent(id)}/pull`,
@@ -717,7 +729,7 @@ export function OpsDashboard() {
           {viewOnly ? (
             <span
               className="rk-pill rk-pill-ok"
-              title="NEXT_PUBLIC_VIEW_ONLY — sin mutaciones a GitHub ni JSON"
+              title="NEXT_PUBLIC_VIEW_ONLY — sin mutaciones a GitHub Projects; sprints sí se guardan en JSON local"
             >
               Solo lectura
             </span>
@@ -988,10 +1000,7 @@ export function OpsDashboard() {
           )}
 
           {tab === "sprints" && (
-            <SprintPanel
-              project={project}
-              onUpdate={viewOnly ? () => undefined : onUpdateProject}
-            />
+            <SprintPanel project={project} onUpdate={onUpdateSprints} />
           )}
 
           {tab === "calendario" && <CalendarView project={project} />}

@@ -1,6 +1,6 @@
 # rakkau ops — GitHub Projects (PoC)
 
-Planilla operativa Rakkau sobre **GitHub Projects v2** (sin DB): JSON local, jerarquía **tarea general → subtarea**, dependencias, sprints/Quarter. Branch `frontend` arranca en **visor solo lectura** (`NEXT_PUBLIC_VIEW_ONLY=true`): Traer + ojo, sin Publicar ni ediciones.
+Planilla operativa Rakkau sobre **GitHub Projects v2** (sin DB): JSON local, jerarquía **tarea general → subtarea**, dependencias, sprints/Quarter. Branch `frontend` arranca en **visor solo lectura** (`NEXT_PUBLIC_VIEW_ONLY=true`): Traer + ojo, sin Publicar ni editar tareas. **Crear/borrar sprints** sí persiste en JSON local (GitHub solo hace falta para Traer / Publicar / milestones).
 
 ## Arranque
 
@@ -19,6 +19,10 @@ Abrí [http://localhost:3000](http://localhost:3000). Sin token la UI corre offl
 **Contexto para dev y agentes:** [`docs/CONTEXT.md`](docs/CONTEXT.md) · pruebas E2E: [`docs/e2e-github-sync-evidence.md`](docs/e2e-github-sync-evidence.md)
 
 El PAT se lee de **`.env.local`** (o `.env`) vía `process.env.GH_TOKEN`. Nunca lo pongas en el JSON ni en el client. Después de cambiar el `.env*`, reiniciá `npm run dev`. En edición, el **repo de issues** se elige por Project en la UI; en viewer se muestra solo como dato.
+
+### Si Traer muestra `GitHub HTTP 401`
+
+El token está ausente, vencido o sin scopes. El JSON local (incl. sprints) **se conserva**; el 401 no debe impedir Crear sprint / borrar. Corregí `GH_TOKEN` en `.env.local` (classic PAT: visor `read:project` [+ `repo` si privado]; edición/publicar `project` write; orgs: `read:org`), reiniciá el server, no commits del secreto.
 
 ## Qué ver en la UI
 

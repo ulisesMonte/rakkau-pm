@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { readProject, writeProject } from "@/lib/fs/store";
 import { ensureCanonicalFields } from "@/lib/github/graphql";
 import type { ProjectDocument } from "@/lib/types";
-import { isViewOnly, viewerReadonlyPayload } from "@/lib/viewOnly";
+import {
+  isViewOnly,
+  mergeViewerLocalSprintWrite,
+  viewerReadonlyPayload,
+} from "@/lib/viewOnly";
 
 type Ctx = { params: Promise<{ projectId: string }> };
 
@@ -20,10 +24,6 @@ export async function GET(_request: Request, ctx: Ctx) {
 }
 
 export async function PUT(request: Request, ctx: Ctx) {
-  if (isViewOnly()) {
-    return NextResponse.json(viewerReadonlyPayload(), { status: 405 });
-  }
-
   const { projectId } = await ctx.params;
   const decoded = decodeURIComponent(projectId);
   const body = (await request.json()) as ProjectDocument;
@@ -39,6 +39,28 @@ export async function PUT(request: Request, ctx: Ctx) {
       { error: "projectId de URL no coincide con el body" },
       { status: 400 },
     );
+  }
+
+  // VIEW_ONLY: permitir solo sprints / quarter en JSON local (no items/fields/push).
+  if (isViewOnly()) {
+    const existing = await readProject(decoded);
+    if (!existing) {
+      return NextResponse.json(
+        { error: `Proyecto ${decoded} no encontrado en filesystem` },
+        { status: 404 },
+      );
+    }
+    if (!("sprints" in body) && !("currentQuarter" in body)) {
+      return NextResponse.json(viewerReadonlyPayload(), { status: 405 });
+    }
+    const merged = mergeViewerLocalSprintWrite(existing, body);
+    const path = await writeProject(merged);
+    return NextResponse.json({
+      ok: true,
+      path,
+      project: merged,
+      viewOnlyLocalSprints: true,
+    });
   }
 
   const withFields = ensureCanonicalFields({
