@@ -19,9 +19,9 @@ Flag client+server en `lib/viewOnly.ts`. Con `NEXT_PUBLIC_VIEW_ONLY=true` (defau
 
 | Área | Comportamiento |
 |------|----------------|
-| UI | Pill «Solo lectura»; botón **Traer** (listado o URL/owner/nº/PVT_); ojo en filas; sin lápiz/basura/`+`/agregar/Publicar; sin pestaña Objetivos Q; repo de issues solo como dato si existe. Tabla de progreso fija: **Título · Status · Estado op. · Avance% · Asignados · Vence** (bloqueo vía Status «Bloqueado»; semáforos + barras). Sin dump de fields técnicos. |
-| API | GET list/project + POST pull OK. Push, fields POST, delete ítem, PUT project → **405** + mensaje viewer. |
-| Pull | Misma pipeline de map items + rebuild hierarchy + normalize; **sin** `ensureAllUiFieldsOnGitHub` / `createField` / push. Solo define/actualiza JSON local. Paginación de ítems (100/página). Trae `parent`, `subIssues`, `subIssuesSummary`. |
+| UI | Pill «Solo lectura»; botón **Traer** (listado o URL/owner/nº/PVT_); ojo en filas; sin lápiz/basura/`+`/agregar/Publicar; sin pestaña Objetivos Q; repo de issues solo como dato si existe. Tabla de progreso fija: **Título · Status · Estado op. · Avance% · Asignados · Vence** (bloqueo vía Status «Bloqueado»; semáforos + barras). Sin dump de fields técnicos. **Sprints**: crear/editar/borrar sí (JSON local); fallos de GitHub (401/502 en Traer o publicar milestone) no revierten el CRUD local. |
+| API | GET list/project + POST pull OK. Push, fields POST, delete ítem → **405** + mensaje viewer. PUT project: en viewer solo mergea `sprints` + `currentQuarter` al JSON; otros campos del body se ignoran (405 si el body no trae sprints/quarter). |
+| Pull | Misma pipeline de map items + rebuild hierarchy + normalize; **sin** `ensureAllUiFieldsOnGitHub` / `createField` / push. Solo define/actualiza JSON local. Conserva `sprints` / `currentQuarter` locales al traer. Si la API falla (p. ej. token 401), responde conservando el JSON local — no bloquea editar sprints. |
 | Scopes | Con `read:project` (+ `repo` si privado) alcanza para listar y traer. |
 
 Checklist manual: elegir Project → Traer → árbol con Status/asignados/Due/Sprint/Responsable/EstadoOperativo/% avance → ojo abre detalle.
