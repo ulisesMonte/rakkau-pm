@@ -36,5 +36,12 @@ export function friendlyGitHubError(raw: string): string {
       "Como último recurso, «Traer y sobrescribir»."
     );
   }
+  if (/HTTP 401|Bad credentials|Requires authentication|GH_TOKEN no configurado/i.test(msg)) {
+    return (
+      "GitHub rechazó el token (401). Revisá GH_TOKEN en .env.local (classic PAT con " +
+      "read:project; sumá repo/project/read:org según el caso) y reiniciá el server. " +
+      "El JSON local —incluidos los sprints— se conserva; Crear sprint / borrar no dependen de Traer."
+    );
+  }
   return msg;
 }

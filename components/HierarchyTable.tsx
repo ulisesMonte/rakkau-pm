@@ -52,17 +52,54 @@ import {
   issueTypeToneClass,
   labelChipStyle,
 } from "@/lib/issueMeta";
-import { titleMarksDependency } from "@/lib/dependencyTitle";
+import {
+  contentIdLookup,
+  formatRelationLabels,
+  formatRelationShortLabels,
+  isBlockedByRelations,
+} from "@/lib/issueRelations";
+import { jiraBrowseUrlWithBase } from "@/lib/jiraKey";
 import { normalizeResponsableValue } from "@/lib/responsable";
 import { RakkauConfirmDialog } from "./RakkauConfirmDialog";
 import { RakkauNotice } from "./RakkauNotice";
 
-/** Badge Dep: sufijo `-D` o flag local isDependency. */
-function showsDepBadge(opts: {
-  title?: string | null;
-  isDependency?: boolean | null;
+const JIRA_BASE =
+  (typeof process !== "undefined" &&
+    process.env.NEXT_PUBLIC_JIRA_BASE_URL?.trim()) ||
+  "";
+
+/**
+ * Row tint / blocked flag: only real GitHub Relationships `blockedBy`.
+ * Legacy `-D` / isDependency no longer paint the row.
+ */
+function showsBlockedBy(opts: {
+  blockedBy?: string[] | null;
 }): boolean {
-  return Boolean(opts.isDependency) || titleMarksDependency(opts.title);
+  return isBlockedByRelations(opts.blockedBy);
+}
+
+function JiraCell({ jiraKey }: { jiraKey?: string | null }) {
+  const key = (jiraKey ?? "").trim();
+  if (!key) return <span className="rk-muted">—</span>;
+  const href = jiraBrowseUrlWithBase(key, JIRA_BASE);
+  if (href) {
+    return (
+      <a
+        className="rk-jira-link"
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        title={href}
+      >
+        {key}
+      </a>
+    );
+  }
+  return (
+    <span className="rk-jira-key" title="Seteá NEXT_PUBLIC_JIRA_BASE_URL para link">
+      {key}
+    </span>
+  );
 }
 
 /** Responsable canónico desde props o githubFieldValues. */
@@ -597,6 +634,57 @@ function AssigneeChips({ logins }: { logins: string[] }) {
   );
 }
 
+/** Compact GitHub Relationships for the progress grid. */
+function DependenciasCell({
+  blockedBy,
+  blocks,
+  relLookup,
+  showDetail = true,
+}: {
+  blockedBy?: string[] | null;
+  blocks?: string[] | null;
+  relLookup?: Map<string, { number?: number | null; title?: string | null }>;
+  showDetail?: boolean;
+}) {
+  if (!showDetail) {
+    return <span className="rk-muted">·</span>;
+  }
+  const lookup = relLookup ?? new Map();
+  const by = formatRelationShortLabels(blockedBy, lookup);
+  const to = formatRelationShortLabels(blocks, lookup);
+  if (!by.length && !to.length) {
+    return <span className="rk-muted">—</span>;
+  }
+  return (
+    <div className="rk-deps-cell" title="GitHub Relationships (blocked by / blocking)">
+      {by.length > 0 && (
+        <div className="rk-deps-line" aria-label="Bloqueada por">
+          <span className="rk-deps-prefix">←</span>
+          <div className="rk-dep-chips">
+            {by.map((d) => (
+              <span key={`by-${d.key}`} className="rk-chip rk-chip-dep" title={`Bloqueada por ${d.full}`}>
+                {d.short}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      {to.length > 0 && (
+        <div className="rk-deps-line" aria-label="Bloquea a">
+          <span className="rk-deps-prefix">→</span>
+          <div className="rk-dep-chips">
+            {to.map((d) => (
+              <span key={`to-${d.key}`} className="rk-chip rk-chip-dep" title={`Bloquea a ${d.full}`}>
+                {d.short}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ResponsableCell({
   value,
 }: {
@@ -783,6 +871,10 @@ export function HierarchyTable({
   const sprints = sprintNames(project);
   const people = peopleLogins(project);
   const ghColumns = githubTableColumns(project);
+  const relLookup = useMemo(
+    () => contentIdLookup(project.items, project.generalTasks),
+    [project.items, project.generalTasks],
+  );
   const editableGhColumns = githubEditPanelCustomColumns(project);
 
   const [genId, setGenId] = useState("");
@@ -804,6 +896,8 @@ export function HierarchyTable({
   const [fSprint, setFSprint] = useState("");
   const [fQuarter, setFQuarter] = useState("");
   const [fDepends, setFDepends] = useState<"" | "sí" | "no">("");
+  const [fBlocking, setFBlocking] = useState<"" | "sí" | "no">("");
+  const [fJira, setFJira] = useState("");
   const [fResponsable, setFResponsable] = useState<"" | "rakkau" | "cliente">("");
   const [fPadre, setFPadre] = useState("");
   const [fDueSoon, setFDueSoon] = useState(false);
@@ -831,13 +925,15 @@ export function HierarchyTable({
     sprint: fSprint ? [fSprint] : [],
     quarter: fQuarter ? [fQuarter] : [],
     depends: fDepends || undefined,
+    blocking: fBlocking || undefined,
+    jira: fJira.trim() ? [fJira.trim()] : [],
     responsable: fResponsable ? [fResponsable] : [],
     padre: fPadre ? [fPadre] : [],
     dueSoon: fDueSoon || undefined,
     label: fLabel ? [fLabel] : [],
     scope: fScope ? [fScope] : [],
     issueType: fIssueType ? [fIssueType] : [],
-  }), [fText, fEstado, fTipo, fAssignee, fSprint, fQuarter, fDepends, fResponsable, fPadre, fDueSoon, fLabel, fScope, fIssueType]);
+  }), [fText, fEstado, fTipo, fAssignee, fSprint, fQuarter, fDepends, fBlocking, fJira, fResponsable, fPadre, fDueSoon, fLabel, fScope, fIssueType]);
 
   const filtering = !isQueryEmpty(filterQuery);
 
@@ -926,7 +1022,8 @@ export function HierarchyTable({
 
   function clearFilters() {
     setFText(""); setFEstado(""); setFTipo(""); setFAssignee("");
-    setFSprint(""); setFQuarter(""); setFDepends(""); setFResponsable("");
+    setFSprint(""); setFQuarter(""); setFDepends(""); setFBlocking("");
+    setFJira(""); setFResponsable("");
     setFPadre(""); setFDueSoon(false);
     setFLabel(""); setFScope(""); setFIssueType("");
   }
@@ -1136,18 +1233,39 @@ export function HierarchyTable({
                   <option value="cliente">cliente</option>
                 </select>
               </label>
-              <label className="rk-label">Dependencia
+              <label className="rk-label">Bloqueada
                 <select
                   className="rk-select-sm"
                   value={fDepends}
                   onChange={(e) => setFDepends(e.target.value as "" | "sí" | "no")}
-                  aria-label="Filtrar por dependencia (-D / -d)"
-                  title="Solo títulos con sufijo -D / -d"
+                  aria-label="Filtrar por relación Blocked by de GitHub"
+                  title="GitHub Relationships → Blocked by"
                 >
                   <option value="">Todas</option>
-                  <option value="sí">Dep</option>
-                  <option value="no">Sin Dep</option>
+                  <option value="sí">Sí</option>
+                  <option value="no">No</option>
                 </select>
+              </label>
+              <label className="rk-label">Bloquea a
+                <select
+                  className="rk-select-sm"
+                  value={fBlocking}
+                  onChange={(e) => setFBlocking(e.target.value as "" | "sí" | "no")}
+                  aria-label="Filtrar por issues que bloquean a otras"
+                >
+                  <option value="">Todas</option>
+                  <option value="sí">Sí</option>
+                  <option value="no">No</option>
+                </select>
+              </label>
+              <label className="rk-label">Jira
+                <input
+                  className="rk-input rk-input-sm"
+                  value={fJira}
+                  onChange={(e) => setFJira(e.target.value)}
+                  placeholder="CIAM-42"
+                  aria-label="Filtrar por key Jira"
+                />
               </label>
             </>
           )}
@@ -1188,12 +1306,22 @@ export function HierarchyTable({
                   <option value="cliente">cliente</option>
                 </select>
               </label>
-              <label className="rk-label">Con dependencia
+              <label className="rk-label">Bloqueada
                 <select className="rk-select-sm" value={fDepends}
-                  onChange={(e) => setFDepends(e.target.value as "" | "sí" | "no")}>
+                  onChange={(e) => setFDepends(e.target.value as "" | "sí" | "no")}
+                  title="GitHub Relationships → Blocked by"
+                >
                   <option value="">Todas</option>
                   <option value="sí">Sí</option><option value="no">No</option>
                 </select>
+              </label>
+              <label className="rk-label">Jira
+                <input
+                  className="rk-input rk-input-sm"
+                  value={fJira}
+                  onChange={(e) => setFJira(e.target.value)}
+                  placeholder="CIAM-42"
+                />
               </label>
             </>
           )}
@@ -1215,7 +1343,7 @@ export function HierarchyTable({
           className={`rk-table${viewOnly ? " rk-table-progress" : ""}`}
           style={{
             minWidth: viewOnly
-              ? "64rem"
+              ? "72rem"
               : `${720 + ghColumns.length * 120}px`,
           }}
         >
@@ -1229,9 +1357,11 @@ export function HierarchyTable({
                   <th title="Status de GitHub Projects (bloqueo = Bloqueado)">Status</th>
                   <th title="Salud operativa de la tarea general">Estado op.</th>
                   <th title="Responsable: rakkau | cliente">Responsable</th>
+                  <th title="GitHub Relationships: blocked by / blocking">Dependencias</th>
                   <th title="Subtareas cerradas / total">Avance</th>
                   <th>Asignados</th>
                   <th>Vence</th>
+                  <th title="ID Jira parseado de la descripción del issue">Jira</th>
                   <th className="rk-th-actions">
                     <span className="rk-muted" title="Solo lectura">·</span>
                   </th>
@@ -1273,6 +1403,7 @@ export function HierarchyTable({
                     key={node.key}
                     node={node}
                     project={project}
+                    relLookup={relLookup}
                     depth={0}
                     forceExpand={filtering}
                     onViewTask={(id) => setViewTarget({ kind: "task", id })}
@@ -1313,6 +1444,7 @@ export function HierarchyTable({
                 item={item}
                 customFields={ghColumns}
                 viewOnly={viewOnly}
+                relLookup={relLookup}
                 onEdit={() =>
                   setEditTarget({ kind: "item", nodeId: item.nodeId })
                 }
@@ -1402,6 +1534,7 @@ export function HierarchyTable({
 function ProgressTreeBranch({
   node,
   project,
+  relLookup,
   depth,
   forceExpand = false,
   treeLast = true,
@@ -1410,6 +1543,7 @@ function ProgressTreeBranch({
 }: {
   node: ProgressTreeNode;
   project: ProjectDocument;
+  relLookup: Map<string, { number?: number | null; title?: string | null }>;
   depth: number;
   forceExpand?: boolean;
   treeLast?: boolean;
@@ -1446,6 +1580,7 @@ function ProgressTreeBranch({
                 key={child.key}
                 node={child}
                 project={project}
+                relLookup={relLookup}
                 depth={depth + 1}
                 forceExpand={forceExpand}
                 treeLast={idx === node.children.length - 1}
@@ -1463,6 +1598,7 @@ function ProgressTreeBranch({
           task={node.task}
           customFields={[]}
           viewOnly
+          relLookup={relLookup}
           progress={progress}
           childCount={childCount}
           openChildren={node.children.filter((c) => {
@@ -1486,6 +1622,7 @@ function ProgressTreeBranch({
               key={child.key}
               node={child}
               project={project}
+              relLookup={relLookup}
               depth={depth + 1}
               forceExpand={forceExpand}
               treeLast={idx === node.children.length - 1}
@@ -1520,6 +1657,7 @@ function ProgressTreeBranch({
         item={item}
         customFields={[]}
         viewOnly
+        relLookup={relLookup}
         treeIndex={0}
         treeLast={treeLast}
         depth={depth}
@@ -1539,6 +1677,7 @@ function ProgressTreeBranch({
             key={child.key}
             node={child}
             project={project}
+            relLookup={relLookup}
             depth={depth + 1}
             forceExpand={forceExpand}
             treeLast={idx === node.children.length - 1}
@@ -1713,6 +1852,7 @@ function GeneralTaskRow({
   progress,
   customFields,
   viewOnly = false,
+  relLookup,
   expanded,
   onToggleChildren,
   onEdit,
@@ -1727,6 +1867,7 @@ function GeneralTaskRow({
   progress: GeneralTaskProgress;
   customFields: ProjectField[];
   viewOnly?: boolean;
+  relLookup?: Map<string, { number?: number | null; title?: string | null }>;
   expanded: boolean;
   onToggleChildren: () => void;
   onEdit: () => void;
@@ -1738,10 +1879,8 @@ function GeneralTaskRow({
   const deps = parseDeps(task.DependsOn);
   const dueCls = dueNearClass(task.DueDate, task.Status);
   const resp = resolveResponsable(task.Responsable, task.githubFieldValues);
-  const isDep = showsDepBadge({
-    title: task.title,
-    isDependency: task.isDependency,
-  });
+  const isDep = showsBlockedBy({ blockedBy: task.blockedBy });
+  const relBlocked = isBlockedByRelations(task.blockedBy);
   const st = generalTaskStatusDisplay(task);
   const blocked = taskIsBlocked({ Status: task.Status });
 
@@ -1795,9 +1934,10 @@ function GeneralTaskRow({
 
   return (
     <tr
-      className={`rk-row-parent rk-row-readonly${deps.length || isDep ? " rk-row-has-dep" : ""}${isDep ? " rk-row-is-dep" : ""}${dueCls}${expanded && childCount ? " rk-row-parent-open" : ""}${blocked ? " rk-row-blocked" : ""}${depth > 0 ? " rk-row-nested" : ""}${resp === "cliente" ? " rk-row-resp-cliente" : ""}`}
+      className={`rk-row-parent rk-row-readonly${deps.length || isDep ? " rk-row-has-dep" : ""}${isDep ? " rk-row-is-dep" : ""}${relBlocked ? " rk-row-rel-blocked" : ""}${dueCls}${expanded && childCount ? " rk-row-parent-open" : ""}${blocked ? " rk-row-blocked" : ""}${depth > 0 ? " rk-row-nested" : ""}${resp === "cliente" ? " rk-row-resp-cliente" : ""}`}
       data-depth={depth}
       data-dependency={isDep ? "true" : undefined}
+      data-blocked-by={relBlocked ? "true" : undefined}
       data-responsable={resp || undefined}
     >
       <td>{titleCell}</td>
@@ -1823,6 +1963,13 @@ function GeneralTaskRow({
             <ResponsableCell value={resp} />
           </td>
           <td>
+            <DependenciasCell
+              blockedBy={task.blockedBy}
+              blocks={task.blocks}
+              relLookup={relLookup}
+            />
+          </td>
+          <td>
             <ProgressCell
               progress={progress}
               compact
@@ -1839,6 +1986,13 @@ function GeneralTaskRow({
           <td>
             {expanded || childCount === 0 ? (
               <DueCell due={task.DueDate} accentClass={dueCls} />
+            ) : (
+              <span className="rk-muted">·</span>
+            )}
+          </td>
+          <td>
+            {expanded || childCount === 0 ? (
+              <JiraCell jiraKey={task.jiraKey} />
             ) : (
               <span className="rk-muted">·</span>
             )}
@@ -1876,6 +2030,7 @@ function ItemRow({
   item,
   customFields,
   viewOnly = false,
+  relLookup,
   treeIndex = 0,
   treeLast = true,
   depth = 1,
@@ -1890,6 +2045,7 @@ function ItemRow({
   item: ProjectItem;
   customFields: ProjectField[];
   viewOnly?: boolean;
+  relLookup?: Map<string, { number?: number | null; title?: string | null }>;
   treeIndex?: number;
   treeLast?: boolean;
   depth?: number;
@@ -1913,10 +2069,8 @@ function ItemRow({
   const blocked = taskIsBlocked({ Status: item.fieldValues.Status });
   const isOrphan = !taskVal && !item.parentIssueContentId;
   const title = itemDisplayTitle(item);
-  const isDep = showsDepBadge({
-    title: item.title,
-    isDependency: item.isDependency,
-  });
+  const isDep = showsBlockedBy({ blockedBy: item.blockedBy });
+  const relBlocked = isBlockedByRelations(item.blockedBy);
   const itemResp = resolveResponsable(
     typeof item.fieldValues.Responsable === "string"
       ? item.fieldValues.Responsable
@@ -1949,6 +2103,13 @@ function ItemRow({
         )}
       </td>
       <td>
+        <DependenciasCell
+          blockedBy={item.blockedBy}
+          blocks={item.blocks}
+          relLookup={relLookup}
+        />
+      </td>
+      <td>
         {hasChildren && nestedProgress ? (
           <ProgressCell progress={nestedProgress} compact showFraction />
         ) : (
@@ -1965,6 +2126,13 @@ function ItemRow({
       <td>
         {showLeafDetail ? (
           <DueCell due={due} accentClass={dueCls} />
+        ) : (
+          <span className="rk-muted">·</span>
+        )}
+      </td>
+      <td>
+        {showLeafDetail ? (
+          <JiraCell jiraKey={item.jiraKey} />
         ) : (
           <span className="rk-muted">·</span>
         )}
@@ -1989,8 +2157,9 @@ function ItemRow({
   if (isOrphan) {
     return (
       <tr
-        className={`rk-row-parent rk-row-readonly${deps.length || isDep ? " rk-row-has-dep" : ""}${isDep ? " rk-row-is-dep" : ""}${dueCls}${blocked ? " rk-row-blocked" : ""}${itemResp === "cliente" ? " rk-row-resp-cliente" : ""}`}
+        className={`rk-row-parent rk-row-readonly${deps.length || isDep ? " rk-row-has-dep" : ""}${isDep ? " rk-row-is-dep" : ""}${relBlocked ? " rk-row-rel-blocked" : ""}${dueCls}${blocked ? " rk-row-blocked" : ""}${itemResp === "cliente" ? " rk-row-resp-cliente" : ""}`}
         data-dependency={isDep ? "true" : undefined}
+        data-blocked-by={relBlocked ? "true" : undefined}
         data-responsable={itemResp || undefined}
       >
         <td>
@@ -2031,10 +2200,11 @@ function ItemRow({
 
   return (
     <tr
-      className={`rk-row-child rk-row-readonly${deps.length || isDep ? " rk-row-has-dep" : ""}${isDep ? " rk-row-is-dep" : ""}${dueCls}${treeLast ? " rk-row-child-last" : ""}${blocked ? " rk-row-blocked" : ""}${hasChildren ? " rk-row-mid-parent" : ""}${expanded && hasChildren ? " rk-row-parent-open" : ""}`}
+      className={`rk-row-child rk-row-readonly${deps.length || isDep ? " rk-row-has-dep" : ""}${isDep ? " rk-row-is-dep" : ""}${relBlocked ? " rk-row-rel-blocked" : ""}${dueCls}${treeLast ? " rk-row-child-last" : ""}${blocked ? " rk-row-blocked" : ""}${hasChildren ? " rk-row-mid-parent" : ""}${expanded && hasChildren ? " rk-row-parent-open" : ""}${itemResp === "cliente" ? " rk-row-resp-cliente" : ""}`}
       data-tree-index={treeIndex}
       data-depth={depth}
       data-dependency={isDep ? "true" : undefined}
+      data-blocked-by={relBlocked ? "true" : undefined}
     >
       <td
         className="rk-child-indent"
@@ -2153,15 +2323,18 @@ function ViewPanel({
         ? item.fieldValues.Responsable
         : undefined),
   );
-  const viewIsDep = showsDepBadge({
-    title: task?.title ?? item?.title,
-    isDependency: task?.isDependency ?? item?.isDependency,
-  });
+  const blockedByIds = task?.blockedBy ?? item?.blockedBy ?? [];
+  const blocksIds = task?.blocks ?? item?.blocks ?? [];
+  const viewIsDep = showsBlockedBy({ blockedBy: blockedByIds });
+  const jiraKey = task?.jiraKey ?? item?.jiraKey ?? null;
   const estadoOp = task?.EstadoOperativo?.trim();
   const progress = task
     ? progressForGeneralTask(task, project.items)
     : null;
   const parent = itemIsOrphan ? null : (itemTaskVal || null);
+  const relLookup = contentIdLookup(project.items, project.generalTasks);
+  const blockedByLabels = formatRelationLabels(blockedByIds, relLookup);
+  const blocksLabels = formatRelationLabels(blocksIds, relLookup);
 
   return (
     <div className="rk-edit-overlay" role="presentation" onClick={onClose}>
@@ -2217,24 +2390,40 @@ function ViewPanel({
 
         <div className="rk-view-section">
           <p className="rk-view-section-label">
-            <span className={deps.length ? "rk-view-label-accent" : ""}>
-              Dependencias
+            <span className={blockedByLabels.length ? "rk-view-label-accent" : ""}>
+              Bloqueada por
             </span>
           </p>
-          {deps.length === 0 ? (
-            <p className="rk-view-empty">Sin dependencias registradas</p>
+          {blockedByLabels.length === 0 ? (
+            <p className="rk-view-empty">
+              Sin relación Blocked by en GitHub
+              {deps.length
+                ? ` (DependsOn legacy: ${deps.join(", ")})`
+                : ""}
+            </p>
           ) : (
-            <>
-              <div className="rk-dep-chips" style={{ marginBottom: "0.45rem" }}>
-                {deps.map((d) => (
-                  <span key={d} className="rk-chip rk-chip-dep">{d}</span>
-                ))}
-              </div>
-              <p className="rk-view-empty rk-view-hint">
-                Esta tarea depende de las anteriores para avanzar.
-              </p>
-            </>
+            <div className="rk-dep-chips">
+              {blockedByLabels.map((d) => (
+                <span key={d} className="rk-chip rk-chip-dep">{d}</span>
+              ))}
+            </div>
           )}
+        </div>
+
+        {blocksLabels.length > 0 && (
+          <div className="rk-view-section">
+            <p className="rk-view-section-label">Bloquea a</p>
+            <div className="rk-dep-chips">
+              {blocksLabels.map((d) => (
+                <span key={d} className="rk-chip rk-chip-dep">{d}</span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="rk-view-section">
+          <p className="rk-view-section-label">Jira</p>
+          <JiraCell jiraKey={jiraKey} />
         </div>
 
         <div className="rk-view-section">

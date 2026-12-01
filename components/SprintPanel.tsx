@@ -9,10 +9,13 @@ import type {
   SprintStatus,
 } from "@/lib/types";
 import { SPRINT_COLOR_PRESETS, sprintsRemainingInQuarter } from "@/lib/types";
+import { isViewOnly } from "@/lib/viewOnly";
 
 interface SprintPanelProps {
   project: ProjectDocument;
   onUpdate: (patch: Partial<ProjectDocument>) => void;
+  /** Called after a successful sprint→milestone publish (optional refresh). */
+  onPublished?: (project: ProjectDocument) => void;
 }
 
 const QUARTERS: QuarterKey[] = ["Q1", "Q2", "Q3", "Q4"];
@@ -103,7 +106,12 @@ function ColorPicker({
   );
 }
 
-export function SprintPanel({ project, onUpdate }: SprintPanelProps) {
+export function SprintPanel({
+  project,
+  onUpdate,
+  onPublished,
+}: SprintPanelProps) {
+  const viewOnly = isViewOnly();
   const sprints = project.sprints ?? [];
   const cq = project.currentQuarter;
   const progress = sprintsRemainingInQuarter(sprints, cq);
@@ -119,6 +127,51 @@ export function SprintPanel({ project, onUpdate }: SprintPanelProps) {
     nextPresetColor(sprints),
   );
   const [formError, setFormError] = useState<string | null>(null);
+  const [publishBusy, setPublishBusy] = useState<string | null>(null);
+  const [publishMsg, setPublishMsg] = useState<string | null>(null);
+
+  async function publishSprint(sprint: Sprint) {
+    setPublishMsg(null);
+    setPublishBusy(sprint.id);
+    try {
+      const res = await fetch(
+        `/api/projects/${encodeURIComponent(project.projectId)}/sprints/${encodeURIComponent(sprint.id)}/publish`,
+        { method: "POST" },
+      );
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        message?: string;
+        project?: ProjectDocument;
+        milestones?: Array<{ title: string; number: number; repository?: string | null }>;
+        warnings?: string[];
+      };
+      if (!res.ok || !data.ok) {
+        setPublishMsg(data.error || data.message || "No se pudo publicar el sprint");
+        return;
+      }
+      if (data.project) {
+        onUpdate({
+          sprints: data.project.sprints,
+          dirty: data.project.dirty,
+        });
+        onPublished?.(data.project);
+      }
+      const n = data.milestones?.length ?? 0;
+      const warn = data.warnings?.length
+        ? ` · avisos: ${data.warnings.slice(0, 2).join("; ")}`
+        : "";
+      setPublishMsg(
+        n
+          ? `Milestone(s) listos (${n})${warn}`
+          : `Publicado sin issues asignadas${warn}`,
+      );
+    } catch (e) {
+      setPublishMsg(e instanceof Error ? e.message : "Error de red");
+    } finally {
+      setPublishBusy(null);
+    }
+  }
 
   const inferred = useMemo(
     () => (draftStart ? quarterFromDate(draftStart) : null),
@@ -260,7 +313,7 @@ export function SprintPanel({ project, onUpdate }: SprintPanelProps) {
             type="button"
             className="rk-btn rk-btn-ghost"
             onClick={addQuickSprint}
-            title="Crea el siguiente sprint del Q actual (14 días desde el último)"
+            title="Crea el siguiente sprint del Q actual (14 días desde el último). Persiste en JSON local también en VIEW_ONLY."
           >
             + Rápido
           </button>
@@ -273,6 +326,7 @@ export function SprintPanel({ project, onUpdate }: SprintPanelProps) {
           {inferred
             ? ` · se asigna a ${inferred.quarter} ${inferred.year}`
             : ""}
+          {viewOnly ? " · local (VIEW_ONLY)" : ""}
         </p>
         <label className="rk-label">
           Nombre
@@ -329,6 +383,12 @@ export function SprintPanel({ project, onUpdate }: SprintPanelProps) {
           </p>
         )}
       </div>
+
+      {publishMsg && (
+        <p className="rk-sprint-create-hint" role="status">
+          {publishMsg}
+        </p>
+      )}
 
       <div className="rk-q-progress" role="status">
         <div className="rk-q-progress-meta">
@@ -436,9 +496,23 @@ export function SprintPanel({ project, onUpdate }: SprintPanelProps) {
             </select>
             <button
               type="button"
+              className="rk-btn rk-btn-ghost"
+              disabled={publishBusy === s.id}
+              onClick={() => void publishSprint(s)}
+              title="Crear/actualizar milestone(s) en cada owner/repo de las issues del sprint"
+            >
+              {publishBusy === s.id ? "Publicando…" : "Publicar milestone"}
+            </button>
+            {s.publishedAt ? (
+              <span className="rk-sprint-create-hint" title={s.publishedAt}>
+                OK
+              </span>
+            ) : null}
+            <button
+              type="button"
               className="rk-btn-icon"
               onClick={() => removeSprint(s.id)}
-              title="Quitar sprint"
+              title="Quitar sprint (JSON local)"
               aria-label="Quitar sprint"
             >
               ×

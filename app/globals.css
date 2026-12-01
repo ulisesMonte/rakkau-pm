@@ -942,6 +942,111 @@ textarea {
   letter-spacing: 0.02em;
 }
 
+.rk-deps-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 5.5rem;
+  max-width: 11rem;
+}
+
+.rk-deps-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.rk-deps-prefix {
+  flex: 0 0 auto;
+  color: var(--rk-muted);
+  font-size: 0.7rem;
+  line-height: 1.55;
+  opacity: 0.85;
+}
+
+.rk-tareas-head {
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.rk-deps-section {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.rk-deps-empty {
+  margin: 0.35rem 0 0;
+  color: var(--rk-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.rk-deps-groups {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.rk-deps-group {
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(2, 6, 23, 0.28);
+}
+
+.rk-deps-blocker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.55rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  font-family: var(--rk-font-display);
+  color: var(--rk-text);
+}
+
+.rk-deps-dependents {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0 0 0 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  border-left: 2px solid rgba(148, 163, 184, 0.22);
+}
+
+.rk-deps-dependent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  padding: 0.3rem 0.35rem;
+}
+
+.rk-deps-node-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rk-deps-node-link:hover .rk-deps-node-title {
+  color: var(--rk-cyan);
+}
+
+.rk-deps-node-title {
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.rk-deps-node-title-strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
 .rk-badge-blocked {
   display: inline-flex;
   align-items: center;
@@ -1265,67 +1370,37 @@ textarea {
   border-bottom-color: transparent;
 }
 
-.rk-row-has-dep {
-  box-shadow: inset 3px 0 0 var(--rk-cyan);
-}
-
-/* Dependencia (-D): misma paleta cyan/navy Rakkau, un poco más marcada */
+/* Legacy -D / blockedBy: sin wash de fila (la columna Dependencias carga la info). */
+.rk-row-has-dep,
 .rk-row-is-dep,
-.rk-row-is-dep > td {
-  background: rgba(45, 212, 191, 0.12) !important;
+.rk-row-rel-blocked {
+  box-shadow: none;
 }
 
-.rk-row-is-dep {
-  box-shadow: inset 3px 0 0 var(--rk-cyan);
-}
-
-.rk-row-is-dep .rk-task-cell-title,
-.rk-row-is-dep .rk-title-link,
 .rk-title-is-dep {
   color: var(--rk-text);
   font-weight: 650;
 }
 
-.rk-row-is-dep .rk-title-link:hover {
-  color: var(--rk-cyan);
-}
-
-.rk-row-is-dep .rk-parent-id {
-  color: var(--rk-cyan-dim);
-}
-
-.rk-row-is-dep .rk-badge-general {
-  background: var(--rk-navy-soft);
-  color: var(--rk-cyan);
-  border-color: rgba(45, 212, 191, 0.35);
-}
-
-.rk-row-is-dep .rk-parent-meta {
-  color: var(--rk-text-muted);
-}
-
-/* Responsable = cliente → fila con tinte sky (distinto de Rakkau/cyan) */
+/* Responsable = cliente → solo borde sutil; sin wash de fondo. */
 .rk-row-resp-cliente {
-  background: linear-gradient(
-    90deg,
-    var(--rk-cliente-soft),
-    rgba(56, 189, 248, 0.04) 42%,
-    transparent 70%
-  ) !important;
   box-shadow: inset 3px 0 0 var(--rk-cliente);
 }
 
-.rk-row-resp-cliente.rk-row-is-dep,
-.rk-row-resp-cliente.rk-row-is-dep > td {
-  /* Dep (cyan) + cliente (borde sky) */
-  background: rgba(45, 212, 191, 0.12) !important;
-  box-shadow:
-    inset 3px 0 0 var(--rk-cyan),
-    inset 6px 0 0 var(--rk-cliente);
+.rk-jira-link,
+.rk-jira-key {
+  font-family: var(--rk-font-mono, ui-monospace, monospace);
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  color: var(--rk-cyan);
+}
+
+.rk-jira-link:hover {
+  text-decoration: underline;
 }
 
 .rk-row-resp-cliente .rk-badge-general {
-  background: rgba(56, 189, 248, 0.14);
+  background: rgba(56, 189, 248, 0.1);
   color: #7dd3fc;
   border-color: rgba(56, 189, 248, 0.35);
 }
@@ -1352,18 +1427,7 @@ textarea {
 }
 
 .rk-row-due-soon.rk-row-resp-cliente {
-  /* urgencia gana el borde; se mantiene wash cliente debajo */
-  background: linear-gradient(
-    90deg,
-    rgba(251, 113, 133, 0.16),
-    var(--rk-cliente-soft) 28%,
-    transparent 55%
-  ) !important;
-}
-
-.rk-row-due-soon.rk-row-is-dep,
-.rk-row-due-soon.rk-row-is-dep > td {
-  background: rgba(45, 212, 191, 0.14) !important;
+  /* urgencia gana el borde */
   box-shadow: inset 3px 0 0 #fb7185;
 }
 
