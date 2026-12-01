@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatRelationLabels,
+  formatRelationShortLabels,
   isBlockedByRelations,
   isBlockingRelations,
 } from "@/lib/issueRelations";
@@ -22,6 +23,13 @@ describe("issueRelations", () => {
       "#10 Auth",
       "#11",
       "I_unknown",
+    ]);
+  });
+
+  it("formats compact short labels for the grid", () => {
+    const lookup = new Map([["I_1", { number: 60, title: "PPAY Forgeops" }]]);
+    expect(formatRelationShortLabels(["I_1"], lookup)).toEqual([
+      { key: "I_1", short: "#60", full: "#60 PPAY Forgeops" },
     ]);
   });
 });

@@ -65,7 +65,8 @@ export function githubTableColumns(project: ProjectDocument): ProjectField[] {
 
 /**
  * Layout fijo del visor de progreso (sin dump de fields técnicos).
- * Título · Tipo · Labels · Status · EstadoOperativo · Responsable · Avance% · Asignados · Vence · (ojo)
+ * Título · Tipo · Labels · Status · EstadoOperativo · Responsable · Dependencias · Avance% · Asignados · Vence · Jira · (ojo)
+ * Dependencias = GitHub Relationships blockedBy / blocking (no Project field ni `-D`).
  * Tipo = Issue Type (Task/Bug/Feature). Labels = etiquetas del repo (cualquier set).
  */
 export const VIEWER_PROGRESS_COLUMNS = [
@@ -75,6 +76,7 @@ export const VIEWER_PROGRESS_COLUMNS = [
   "Status",
   "Estado operativo",
   "Responsable",
+  "Dependencias",
   "Avance",
   "Asignados",
   "Vence",

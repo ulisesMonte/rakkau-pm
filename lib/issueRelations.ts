@@ -42,6 +42,30 @@ export function formatRelationLabels(
   });
 }
 
+/**
+ * Compact refs for table cells (`#42`), with title in tooltip via full labels.
+ */
+export function formatRelationShortLabels(
+  ids: string[] | undefined | null,
+  lookup: Map<string, { number?: number | null; title?: string | null }>,
+): Array<{ key: string; short: string; full: string }> {
+  if (!ids?.length) return [];
+  return ids.map((id) => {
+    const hit = lookup.get(id);
+    if (hit?.number != null) {
+      const t = hit.title?.trim();
+      const short = `#${hit.number}`;
+      return {
+        key: id,
+        short,
+        full: t ? `${short} ${t}` : short,
+      };
+    }
+    const short = id.length > 10 ? `${id.slice(0, 8)}…` : id;
+    return { key: id, short, full: short };
+  });
+}
+
 /** Build contentId → item map for relation label resolution. */
 export function contentIdLookup(
   items: Array<{

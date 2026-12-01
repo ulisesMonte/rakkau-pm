@@ -56,6 +56,7 @@ import { titleMarksDependency } from "@/lib/dependencyTitle";
 import {
   contentIdLookup,
   formatRelationLabels,
+  formatRelationShortLabels,
   isBlockedByRelations,
 } from "@/lib/issueRelations";
 import { jiraBrowseUrlWithBase } from "@/lib/jiraKey";
@@ -644,6 +645,57 @@ function AssigneeChips({ logins }: { logins: string[] }) {
   );
 }
 
+/** Compact GitHub Relationships for the progress grid. */
+function DependenciasCell({
+  blockedBy,
+  blocks,
+  relLookup,
+  showDetail = true,
+}: {
+  blockedBy?: string[] | null;
+  blocks?: string[] | null;
+  relLookup?: Map<string, { number?: number | null; title?: string | null }>;
+  showDetail?: boolean;
+}) {
+  if (!showDetail) {
+    return <span className="rk-muted">·</span>;
+  }
+  const lookup = relLookup ?? new Map();
+  const by = formatRelationShortLabels(blockedBy, lookup);
+  const to = formatRelationShortLabels(blocks, lookup);
+  if (!by.length && !to.length) {
+    return <span className="rk-muted">—</span>;
+  }
+  return (
+    <div className="rk-deps-cell" title="GitHub Relationships (blocked by / blocking)">
+      {by.length > 0 && (
+        <div className="rk-deps-line" aria-label="Bloqueada por">
+          <span className="rk-deps-prefix">←</span>
+          <div className="rk-dep-chips">
+            {by.map((d) => (
+              <span key={`by-${d.key}`} className="rk-chip rk-chip-dep" title={`Bloqueada por ${d.full}`}>
+                {d.short}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      {to.length > 0 && (
+        <div className="rk-deps-line" aria-label="Bloquea a">
+          <span className="rk-deps-prefix">→</span>
+          <div className="rk-dep-chips">
+            {to.map((d) => (
+              <span key={`to-${d.key}`} className="rk-chip rk-chip-dep" title={`Bloquea a ${d.full}`}>
+                {d.short}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ResponsableCell({
   value,
 }: {
@@ -830,6 +882,10 @@ export function HierarchyTable({
   const sprints = sprintNames(project);
   const people = peopleLogins(project);
   const ghColumns = githubTableColumns(project);
+  const relLookup = useMemo(
+    () => contentIdLookup(project.items, project.generalTasks),
+    [project.items, project.generalTasks],
+  );
   const editableGhColumns = githubEditPanelCustomColumns(project);
 
   const [genId, setGenId] = useState("");
@@ -1298,7 +1354,7 @@ export function HierarchyTable({
           className={`rk-table${viewOnly ? " rk-table-progress" : ""}`}
           style={{
             minWidth: viewOnly
-              ? "64rem"
+              ? "72rem"
               : `${720 + ghColumns.length * 120}px`,
           }}
         >
@@ -1312,6 +1368,7 @@ export function HierarchyTable({
                   <th title="Status de GitHub Projects (bloqueo = Bloqueado)">Status</th>
                   <th title="Salud operativa de la tarea general">Estado op.</th>
                   <th title="Responsable: rakkau | cliente">Responsable</th>
+                  <th title="GitHub Relationships: blocked by / blocking">Dependencias</th>
                   <th title="Subtareas cerradas / total">Avance</th>
                   <th>Asignados</th>
                   <th>Vence</th>
@@ -1357,6 +1414,7 @@ export function HierarchyTable({
                     key={node.key}
                     node={node}
                     project={project}
+                    relLookup={relLookup}
                     depth={0}
                     forceExpand={filtering}
                     onViewTask={(id) => setViewTarget({ kind: "task", id })}
@@ -1397,6 +1455,7 @@ export function HierarchyTable({
                 item={item}
                 customFields={ghColumns}
                 viewOnly={viewOnly}
+                relLookup={relLookup}
                 onEdit={() =>
                   setEditTarget({ kind: "item", nodeId: item.nodeId })
                 }
@@ -1486,6 +1545,7 @@ export function HierarchyTable({
 function ProgressTreeBranch({
   node,
   project,
+  relLookup,
   depth,
   forceExpand = false,
   treeLast = true,
@@ -1494,6 +1554,7 @@ function ProgressTreeBranch({
 }: {
   node: ProgressTreeNode;
   project: ProjectDocument;
+  relLookup: Map<string, { number?: number | null; title?: string | null }>;
   depth: number;
   forceExpand?: boolean;
   treeLast?: boolean;
@@ -1530,6 +1591,7 @@ function ProgressTreeBranch({
                 key={child.key}
                 node={child}
                 project={project}
+                relLookup={relLookup}
                 depth={depth + 1}
                 forceExpand={forceExpand}
                 treeLast={idx === node.children.length - 1}
@@ -1547,6 +1609,7 @@ function ProgressTreeBranch({
           task={node.task}
           customFields={[]}
           viewOnly
+          relLookup={relLookup}
           progress={progress}
           childCount={childCount}
           openChildren={node.children.filter((c) => {
@@ -1570,6 +1633,7 @@ function ProgressTreeBranch({
               key={child.key}
               node={child}
               project={project}
+              relLookup={relLookup}
               depth={depth + 1}
               forceExpand={forceExpand}
               treeLast={idx === node.children.length - 1}
@@ -1604,6 +1668,7 @@ function ProgressTreeBranch({
         item={item}
         customFields={[]}
         viewOnly
+        relLookup={relLookup}
         treeIndex={0}
         treeLast={treeLast}
         depth={depth}
@@ -1623,6 +1688,7 @@ function ProgressTreeBranch({
             key={child.key}
             node={child}
             project={project}
+            relLookup={relLookup}
             depth={depth + 1}
             forceExpand={forceExpand}
             treeLast={idx === node.children.length - 1}
@@ -1797,6 +1863,7 @@ function GeneralTaskRow({
   progress,
   customFields,
   viewOnly = false,
+  relLookup,
   expanded,
   onToggleChildren,
   onEdit,
@@ -1811,6 +1878,7 @@ function GeneralTaskRow({
   progress: GeneralTaskProgress;
   customFields: ProjectField[];
   viewOnly?: boolean;
+  relLookup?: Map<string, { number?: number | null; title?: string | null }>;
   expanded: boolean;
   onToggleChildren: () => void;
   onEdit: () => void;
@@ -1910,6 +1978,13 @@ function GeneralTaskRow({
             <ResponsableCell value={resp} />
           </td>
           <td>
+            <DependenciasCell
+              blockedBy={task.blockedBy}
+              blocks={task.blocks}
+              relLookup={relLookup}
+            />
+          </td>
+          <td>
             <ProgressCell
               progress={progress}
               compact
@@ -1970,6 +2045,7 @@ function ItemRow({
   item,
   customFields,
   viewOnly = false,
+  relLookup,
   treeIndex = 0,
   treeLast = true,
   depth = 1,
@@ -1984,6 +2060,7 @@ function ItemRow({
   item: ProjectItem;
   customFields: ProjectField[];
   viewOnly?: boolean;
+  relLookup?: Map<string, { number?: number | null; title?: string | null }>;
   treeIndex?: number;
   treeLast?: boolean;
   depth?: number;
@@ -2043,6 +2120,13 @@ function ItemRow({
         ) : (
           <span className="rk-muted">—</span>
         )}
+      </td>
+      <td>
+        <DependenciasCell
+          blockedBy={item.blockedBy}
+          blocks={item.blocks}
+          relLookup={relLookup}
+        />
       </td>
       <td>
         {hasChildren && nestedProgress ? (

@@ -55,6 +55,33 @@ describe("collectSprintIssueTargets", () => {
       "I_root",
     ]);
   });
+
+  it("keeps distinct owner/repo per sprint task (multi-repo publish input)", () => {
+    const doc = baseDoc();
+    doc.items.push({
+      nodeId: "PVTI_2",
+      contentNodeId: "I_other",
+      number: 9,
+      title: "Other repo",
+      state: "OPEN",
+      url: null,
+      contentType: "Issue",
+      fieldValues: { Sprint: "Sprint 3" },
+      parentTaskId: "T1",
+      assignees: [],
+      repository: "acme/other",
+    });
+    const sprint: Sprint = {
+      id: "sp-1",
+      name: "Sprint 3",
+      quarter: "Q4",
+      year: 2026,
+      status: "active",
+    };
+    const targets = collectSprintIssueTargets(doc, sprint);
+    const repos = [...new Set(targets.map((t) => t.repository).filter(Boolean))].sort();
+    expect(repos).toEqual(["acme/ops", "acme/other"]);
+  });
 });
 
 describe("mergeSprintsFromMilestones", () => {

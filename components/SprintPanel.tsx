@@ -309,83 +309,80 @@ export function SprintPanel({
               }
             />
           </label>
-          {!viewOnly && (
-            <button
-              type="button"
-              className="rk-btn rk-btn-ghost"
-              onClick={addQuickSprint}
-              title="Crea el siguiente sprint del Q actual (14 días desde el último)"
-            >
-              + Rápido
-            </button>
-          )}
+          <button
+            type="button"
+            className="rk-btn rk-btn-ghost"
+            onClick={addQuickSprint}
+            title="Crea el siguiente sprint del Q actual (14 días desde el último). Persiste en JSON local también en VIEW_ONLY."
+          >
+            + Rápido
+          </button>
         </div>
       </div>
 
-      {!viewOnly && (
-        <div className="rk-sprint-create" aria-label="Crear sprint por fechas">
-          <p className="rk-sprint-create-hint">
-            Crear por fechas
-            {inferred
-              ? ` · se asigna a ${inferred.quarter} ${inferred.year}`
-              : ""}
-          </p>
-          <label className="rk-label">
-            Nombre
-            <input
-              className="rk-input"
-              value={draftName}
-              onChange={(e) => setDraftName(e.target.value)}
-              placeholder="Sprint 5 (opcional)"
-            />
-          </label>
-          <label className="rk-label">
-            Inicio
-            <input
-              className="rk-input rk-input-date"
-              type="date"
-              value={draftStart}
-              onChange={(e) => {
-                const start = e.target.value;
-                setDraftStart(start);
-                if (start && (!draftEnd || draftEnd < start)) {
-                  setDraftEnd(addDays(start, 13));
-                }
-              }}
-            />
-          </label>
-          <label className="rk-label">
-            Fin
-            <input
-              className="rk-input rk-input-date"
-              type="date"
-              value={draftEnd}
-              min={draftStart || undefined}
-              onChange={(e) => setDraftEnd(e.target.value)}
-            />
-          </label>
-          <ColorPicker
-            label="Color"
-            value={draftColor}
-            onChange={setDraftColor}
+      <div className="rk-sprint-create" aria-label="Crear sprint por fechas">
+        <p className="rk-sprint-create-hint">
+          Crear por fechas
+          {inferred
+            ? ` · se asigna a ${inferred.quarter} ${inferred.year}`
+            : ""}
+          {viewOnly ? " · local (VIEW_ONLY)" : ""}
+        </p>
+        <label className="rk-label">
+          Nombre
+          <input
+            className="rk-input"
+            value={draftName}
+            onChange={(e) => setDraftName(e.target.value)}
+            placeholder="Sprint 5 (opcional)"
           />
-          <button
-            type="button"
-            className="rk-btn rk-btn-primary"
-            onClick={createSprintByDates}
+        </label>
+        <label className="rk-label">
+          Inicio
+          <input
+            className="rk-input rk-input-date"
+            type="date"
+            value={draftStart}
+            onChange={(e) => {
+              const start = e.target.value;
+              setDraftStart(start);
+              if (start && (!draftEnd || draftEnd < start)) {
+                setDraftEnd(addDays(start, 13));
+              }
+            }}
+          />
+        </label>
+        <label className="rk-label">
+          Fin
+          <input
+            className="rk-input rk-input-date"
+            type="date"
+            value={draftEnd}
+            min={draftStart || undefined}
+            onChange={(e) => setDraftEnd(e.target.value)}
+          />
+        </label>
+        <ColorPicker
+          label="Color"
+          value={draftColor}
+          onChange={setDraftColor}
+        />
+        <button
+          type="button"
+          className="rk-btn rk-btn-primary"
+          onClick={createSprintByDates}
+        >
+          Crear sprint
+        </button>
+        {formError && (
+          <p
+            className="rk-sprint-create-hint"
+            style={{ color: "var(--rk-magenta)" }}
           >
-            Crear sprint
-          </button>
-          {formError && (
-            <p
-              className="rk-sprint-create-hint"
-              style={{ color: "var(--rk-magenta)" }}
-            >
-              {formError}
-            </p>
-          )}
-        </div>
-      )}
+            {formError}
+          </p>
+        )}
+      </div>
 
       {publishMsg && (
         <p className="rk-sprint-create-hint" role="status">
@@ -425,7 +422,6 @@ export function SprintPanel({
               onChange={(e) => patchSprint(s.id, { color: e.target.value })}
               aria-label={`Color ${s.name}`}
               title="Color del sprint en el calendario"
-              disabled={viewOnly}
             />
             <input
               className="rk-input"
@@ -433,7 +429,6 @@ export function SprintPanel({
               onChange={(e) => patchSprint(s.id, { name: e.target.value })}
               aria-label="Nombre del sprint"
               title={formatRange(s.startDate, s.endDate)}
-              readOnly={viewOnly}
             />
             <select
               className="rk-select-sm"
@@ -442,7 +437,6 @@ export function SprintPanel({
                 patchSprint(s.id, { quarter: e.target.value as QuarterKey })
               }
               aria-label="Quarter del sprint"
-              disabled={viewOnly}
             >
               {QUARTERS.map((q) => (
                 <option key={q} value={q}>
@@ -460,7 +454,6 @@ export function SprintPanel({
                 })
               }
               aria-label="Año del sprint"
-              readOnly={viewOnly}
             />
             <label className="rk-label" style={{ margin: 0 }}>
               Inicio
@@ -472,7 +465,6 @@ export function SprintPanel({
                   patchSprint(s.id, { startDate: e.target.value || undefined })
                 }
                 aria-label={`Inicio ${s.name}`}
-                readOnly={viewOnly}
               />
             </label>
             <label className="rk-label" style={{ margin: 0 }}>
@@ -486,7 +478,6 @@ export function SprintPanel({
                   patchSprint(s.id, { endDate: e.target.value || undefined })
                 }
                 aria-label={`Fin ${s.name}`}
-                readOnly={viewOnly}
               />
             </label>
             <select
@@ -496,7 +487,6 @@ export function SprintPanel({
                 patchSprint(s.id, { status: e.target.value as SprintStatus })
               }
               aria-label="Estado del sprint"
-              disabled={viewOnly}
             >
               {STATUSES.map((st) => (
                 <option key={st} value={st}>
@@ -509,7 +499,7 @@ export function SprintPanel({
               className="rk-btn rk-btn-ghost"
               disabled={publishBusy === s.id}
               onClick={() => void publishSprint(s)}
-              title="Crear/actualizar milestone(s) en GitHub y asignar issues del sprint"
+              title="Crear/actualizar milestone(s) en cada owner/repo de las issues del sprint"
             >
               {publishBusy === s.id ? "Publicando…" : "Publicar milestone"}
             </button>
@@ -518,17 +508,15 @@ export function SprintPanel({
                 OK
               </span>
             ) : null}
-            {!viewOnly && (
-              <button
-                type="button"
-                className="rk-btn-icon"
-                onClick={() => removeSprint(s.id)}
-                title="Quitar sprint"
-                aria-label="Quitar sprint"
-              >
-                ×
-              </button>
-            )}
+            <button
+              type="button"
+              className="rk-btn-icon"
+              onClick={() => removeSprint(s.id)}
+              title="Quitar sprint (JSON local)"
+              aria-label="Quitar sprint"
+            >
+              ×
+            </button>
           </li>
         ))}
       </ul>

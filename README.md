@@ -1,6 +1,6 @@
 # rakkau ops — GitHub Projects (PoC)
 
-Planilla operativa Rakkau sobre **GitHub Projects v2** (sin DB): JSON local, jerarquía **tarea general → subtarea**, dependencias, sprints/Quarter. Branch `frontend` arranca en **visor solo lectura** (`NEXT_PUBLIC_VIEW_ONLY=true`): Traer + ojo, sin Publicar ni ediciones.
+Planilla operativa Rakkau sobre **GitHub Projects v2** (sin DB): JSON local, jerarquía **tarea general → subtarea**, dependencias, sprints/Quarter. Branch `frontend` arranca en **visor solo lectura** (`NEXT_PUBLIC_VIEW_ONLY=true`): Traer + ojo, sin Publicar ni editar tareas. **Crear/borrar sprints** sí persiste en JSON local (GitHub solo hace falta para Traer / Publicar / milestones).
 
 ## Arranque
 
@@ -24,10 +24,10 @@ El PAT se lee de **`.env.local`** (o `.env`) vía `process.env.GH_TOKEN`. Nunca 
 
 - Logo oficial `public/rakkau-logo.png` en el header · tipografía **Nunito**.
 - Tema **dark amigable** (slate tipo GitHub + cyan/magenta Rakkau).
-- **Viewer**: Tareas · Sprints · Calendario (sin Objetivos Q); botón Traer; solo ojo.
+- **Viewer**: Tareas · Sprints · Calendario (sin Objetivos Q); botón Traer; solo ojo; columna **Dependencias** (Relationships).
 - **Edición** (`VIEW_ONLY=false`): Objetivos Q · Publicar / Traer · lápiz / agregar.
 - **Tarea general** vs **Subtarea**, con **fecha de vencimiento** (`DueDate`), Responsable, EstadoOperativo, % avance.
-- **Sprints** / **Calendario**: vencimientos y franjas de Q.
+- **Sprints** / **Calendario**: crear/editar sprints en JSON local; «Publicar milestone» por owner/repo de las issues del sprint.
 
 ## Fields canónicos
 
