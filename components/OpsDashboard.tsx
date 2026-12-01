@@ -15,6 +15,7 @@ import { isViewOnly } from "@/lib/viewOnly";
 import { CalendarView } from "./CalendarView";
 import { HierarchyTable } from "./HierarchyTable";
 import { ProjectProgressSummary } from "./ProjectProgressSummary";
+import { DependenciasSection } from "./DependenciasSection";
 import { MacroObjectivesPanel } from "./MacroObjectivesPanel";
 import { RakkauNotice } from "./RakkauNotice";
 import { SprintPanel } from "./SprintPanel";
@@ -984,6 +985,7 @@ export function OpsDashboard() {
                 </h2>
               </div>
               {viewOnly ? <ProjectProgressSummary project={project} /> : null}
+              <DependenciasSection project={project} />
               <HierarchyTable
                 project={project}
                 viewOnly={viewOnly}
