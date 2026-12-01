@@ -53,6 +53,10 @@ export function OpsDashboard() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>("tareas");
+  /** Sub-vista dentro de Tareas: lista vs bloqueantes. */
+  const [tareasView, setTareasView] = useState<"lista" | "dependencias">(
+    "lista",
+  );
   /** URL / owner/nº / PVT_ para traer un Project (acceso sin ser owner). */
   const [sharedRef, setSharedRef] = useState("");
 
@@ -977,27 +981,58 @@ export function OpsDashboard() {
 
           {tab === "tareas" && (
             <section aria-label={viewOnly ? "Progreso de tareas" : "Tareas y subtareas"}>
-              <div className="rk-section-head">
+              <div className="rk-section-head rk-tareas-head">
                 <h2 className="rk-section-title">
                   {viewOnly
                     ? "Progreso de tareas"
                     : "Tareas generales y subtareas"}
                 </h2>
+                <div
+                  className="rk-stats-toggle"
+                  role="tablist"
+                  aria-label="Vista de tareas"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tareasView === "lista"}
+                    className={`rk-stats-toggle-btn${tareasView === "lista" ? " rk-stats-toggle-on" : ""}`}
+                    onClick={() => setTareasView("lista")}
+                  >
+                    Lista
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tareasView === "dependencias"}
+                    className={`rk-stats-toggle-btn${tareasView === "dependencias" ? " rk-stats-toggle-on" : ""}`}
+                    onClick={() => setTareasView("dependencias")}
+                  >
+                    Bloqueantes
+                  </button>
+                </div>
               </div>
-              {viewOnly ? <ProjectProgressSummary project={project} /> : null}
-              <DependenciasSection project={project} />
-              <HierarchyTable
-                project={project}
-                viewOnly={viewOnly}
-                onChangeItem={onChangeItem}
-                onPatchItem={onPatchItem}
-                onPatchGeneralTask={onPatchGeneralTask}
-                onAddGeneralTask={onAddGeneralTask}
-                onAddSubtask={onAddSubtask}
-                onAddField={onAddField}
-                onDeleteItem={onDeleteItem}
-                onDeleteGeneralTask={onDeleteGeneralTask}
-              />
+              {tareasView === "lista" ? (
+                <>
+                  {viewOnly ? (
+                    <ProjectProgressSummary project={project} />
+                  ) : null}
+                  <HierarchyTable
+                    project={project}
+                    viewOnly={viewOnly}
+                    onChangeItem={onChangeItem}
+                    onPatchItem={onPatchItem}
+                    onPatchGeneralTask={onPatchGeneralTask}
+                    onAddGeneralTask={onAddGeneralTask}
+                    onAddSubtask={onAddSubtask}
+                    onAddField={onAddField}
+                    onDeleteItem={onDeleteItem}
+                    onDeleteGeneralTask={onDeleteGeneralTask}
+                  />
+                </>
+              ) : (
+                <DependenciasSection project={project} />
+              )}
             </section>
           )}
 
