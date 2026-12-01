@@ -52,7 +52,6 @@ import {
   issueTypeToneClass,
   labelChipStyle,
 } from "@/lib/issueMeta";
-import { titleMarksDependency } from "@/lib/dependencyTitle";
 import {
   contentIdLookup,
   formatRelationLabels,
@@ -69,24 +68,14 @@ const JIRA_BASE =
     process.env.NEXT_PUBLIC_JIRA_BASE_URL?.trim()) ||
   "";
 
-/** Relación GitHub blockedBy (fuente de verdad). Legacy `-D` solo como hint visual. */
+/**
+ * Row tint / blocked flag: only real GitHub Relationships `blockedBy`.
+ * Legacy `-D` / isDependency no longer paint the row.
+ */
 function showsBlockedBy(opts: {
   blockedBy?: string[] | null;
-  title?: string | null;
-  isDependency?: boolean | null;
 }): boolean {
-  if (isBlockedByRelations(opts.blockedBy)) return true;
-  // Legacy wash only — filters use blockedBy
-  return Boolean(opts.isDependency) || titleMarksDependency(opts.title);
-}
-
-/** @deprecated Prefer showsBlockedBy */
-function showsDepBadge(opts: {
-  title?: string | null;
-  isDependency?: boolean | null;
-  blockedBy?: string[] | null;
-}): boolean {
-  return showsBlockedBy(opts);
+  return isBlockedByRelations(opts.blockedBy);
 }
 
 function JiraCell({ jiraKey }: { jiraKey?: string | null }) {
@@ -1890,11 +1879,7 @@ function GeneralTaskRow({
   const deps = parseDeps(task.DependsOn);
   const dueCls = dueNearClass(task.DueDate, task.Status);
   const resp = resolveResponsable(task.Responsable, task.githubFieldValues);
-  const isDep = showsBlockedBy({
-    blockedBy: task.blockedBy,
-    title: task.title,
-    isDependency: task.isDependency,
-  });
+  const isDep = showsBlockedBy({ blockedBy: task.blockedBy });
   const relBlocked = isBlockedByRelations(task.blockedBy);
   const st = generalTaskStatusDisplay(task);
   const blocked = taskIsBlocked({ Status: task.Status });
@@ -2084,11 +2069,7 @@ function ItemRow({
   const blocked = taskIsBlocked({ Status: item.fieldValues.Status });
   const isOrphan = !taskVal && !item.parentIssueContentId;
   const title = itemDisplayTitle(item);
-  const isDep = showsBlockedBy({
-    blockedBy: item.blockedBy,
-    title: item.title,
-    isDependency: item.isDependency,
-  });
+  const isDep = showsBlockedBy({ blockedBy: item.blockedBy });
   const relBlocked = isBlockedByRelations(item.blockedBy);
   const itemResp = resolveResponsable(
     typeof item.fieldValues.Responsable === "string"
@@ -2344,11 +2325,7 @@ function ViewPanel({
   );
   const blockedByIds = task?.blockedBy ?? item?.blockedBy ?? [];
   const blocksIds = task?.blocks ?? item?.blocks ?? [];
-  const viewIsDep = showsBlockedBy({
-    blockedBy: blockedByIds,
-    title: task?.title ?? item?.title,
-    isDependency: task?.isDependency ?? item?.isDependency,
-  });
+  const viewIsDep = showsBlockedBy({ blockedBy: blockedByIds });
   const jiraKey = task?.jiraKey ?? item?.jiraKey ?? null;
   const estadoOp = task?.EstadoOperativo?.trim();
   const progress = task

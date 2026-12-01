@@ -966,14 +966,10 @@ textarea {
 
 .rk-deps-section {
   margin: 0 0 1.25rem;
-  padding: 1rem 1.1rem 1.15rem;
-  border: 1px solid rgba(45, 212, 191, 0.18);
-  border-radius: 10px;
-  background: linear-gradient(
-    160deg,
-    rgba(15, 23, 42, 0.92) 0%,
-    rgba(17, 36, 42, 0.88) 100%
-  );
+  padding: 0.15rem 0 1rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
 }
 
 .rk-deps-section .rk-section-head {
@@ -1014,17 +1010,9 @@ textarea {
   color: var(--rk-text);
 }
 
-.rk-deps-group-label {
-  margin: 0.55rem 0 0.35rem;
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--rk-muted);
-}
-
 .rk-deps-dependents {
   list-style: none;
-  margin: 0;
+  margin: 0.4rem 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -1384,72 +1372,21 @@ textarea {
   border-bottom-color: transparent;
 }
 
-.rk-row-has-dep {
-  box-shadow: inset 3px 0 0 var(--rk-cyan);
-}
-
-/* Dependencia legacy (-D) / relación blockedBy: wash en td (el fondo de celdas tapa el tr) */
-.rk-row-is-dep,
-.rk-row-is-dep > td,
-.rk-row-rel-blocked,
-.rk-row-rel-blocked > td {
-  background: rgba(45, 212, 191, 0.12) !important;
-}
-
+/* Legacy -D / blockedBy: sin wash de fila (la columna Dependencias carga la info). */
+.rk-row-has-dep,
 .rk-row-is-dep,
 .rk-row-rel-blocked {
-  box-shadow: inset 3px 0 0 var(--rk-cyan);
+  box-shadow: none;
 }
 
-.rk-row-is-dep .rk-task-cell-title,
-.rk-row-is-dep .rk-title-link,
 .rk-title-is-dep {
   color: var(--rk-text);
   font-weight: 650;
 }
 
-.rk-row-is-dep .rk-title-link:hover {
-  color: var(--rk-cyan);
-}
-
-.rk-row-is-dep .rk-parent-id {
-  color: var(--rk-cyan-dim);
-}
-
-.rk-row-is-dep .rk-badge-general {
-  background: var(--rk-navy-soft);
-  color: var(--rk-cyan);
-  border-color: rgba(45, 212, 191, 0.35);
-}
-
-.rk-row-is-dep .rk-parent-meta {
-  color: var(--rk-text-muted);
-}
-
-/* Responsable = cliente → fila con tinte sky (distinto de Rakkau/cyan); paint td */
-.rk-row-resp-cliente,
-.rk-row-resp-cliente > td {
-  background: linear-gradient(
-    90deg,
-    var(--rk-cliente-soft),
-    rgba(56, 189, 248, 0.04) 42%,
-    transparent 70%
-  ) !important;
-}
-
+/* Responsable = cliente → solo borde sutil; sin wash de fondo. */
 .rk-row-resp-cliente {
   box-shadow: inset 3px 0 0 var(--rk-cliente);
-}
-
-.rk-row-resp-cliente.rk-row-is-dep,
-.rk-row-resp-cliente.rk-row-is-dep > td,
-.rk-row-resp-cliente.rk-row-rel-blocked,
-.rk-row-resp-cliente.rk-row-rel-blocked > td {
-  /* Dep/blocked (cyan) + cliente (borde sky) */
-  background: rgba(45, 212, 191, 0.12) !important;
-  box-shadow:
-    inset 3px 0 0 var(--rk-cyan),
-    inset 6px 0 0 var(--rk-cliente);
 }
 
 .rk-jira-link,
@@ -1465,7 +1402,7 @@ textarea {
 }
 
 .rk-row-resp-cliente .rk-badge-general {
-  background: rgba(56, 189, 248, 0.14);
+  background: rgba(56, 189, 248, 0.1);
   color: #7dd3fc;
   border-color: rgba(56, 189, 248, 0.35);
 }
@@ -1492,18 +1429,7 @@ textarea {
 }
 
 .rk-row-due-soon.rk-row-resp-cliente {
-  /* urgencia gana el borde; se mantiene wash cliente debajo */
-  background: linear-gradient(
-    90deg,
-    rgba(251, 113, 133, 0.16),
-    var(--rk-cliente-soft) 28%,
-    transparent 55%
-  ) !important;
-}
-
-.rk-row-due-soon.rk-row-is-dep,
-.rk-row-due-soon.rk-row-is-dep > td {
-  background: rgba(45, 212, 191, 0.14) !important;
+  /* urgencia gana el borde */
   box-shadow: inset 3px 0 0 #fb7185;
 }
 
